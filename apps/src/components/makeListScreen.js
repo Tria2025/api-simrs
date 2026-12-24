@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { showAlert, confirmDialog } from '../utils/dialog';
+import { notify, confirmDestructive } from '../utils/dialog';
 
 export default function makeListScreen({ api, formRoute, titleOf, subOf, filterBy, actions }) {
   return function ListScreen({ navigation, route }) {
@@ -19,7 +19,7 @@ export default function makeListScreen({ api, formRoute, titleOf, subOf, filterB
         if (filterBy) rows = rows.filter((r) => String(r[filterBy]) === String(filterValue));
         setData(rows);
       } catch (e) {
-        showAlert('Gagal memuat', e.message);
+        notify('Gagal memuat', e.message);
       } finally {
         setLoading(false);
       }
@@ -28,13 +28,17 @@ export default function makeListScreen({ api, formRoute, titleOf, subOf, filterB
     useFocusEffect(useCallback(() => { loadData(); }, []));
 
     const handleDelete = (item) =>
-      confirmDialog('Hapus Data', `Yakin menghapus "${titleOf(item)}"?`, async () => {
-        try {
-          await api.remove(item.id);
-          loadData();
-        } catch (e) {
-          showAlert('Gagal menghapus', e.message); // mis. ditolak karena relasi RESTRICT
-        }
+      confirmDestructive({
+        title: 'Hapus Data',
+        message: `Yakin menghapus "${titleOf(item)}"?`,
+        onConfirm: async () => {
+          try {
+            await api.remove(item.id);
+            loadData();
+          } catch (e) {
+            notify('Gagal menghapus', e.message); // mis. ditolak karena relasi RESTRICT
+          }
+        },
       });
 
     const renderItem = ({ item }) => {

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { getPoli, searchPoli, deletePoli } from '../services/poliService';
-import { showAlert, confirmDialog } from '../utils/dialog';
+import { notify, confirmDestructive } from '../utils/dialog';
 
 export default function PoliListScreen({ navigation }) {
   const [data, setData] = useState([]);
@@ -17,7 +17,7 @@ export default function PoliListScreen({ navigation }) {
     try {
       setData(await getPoli());
     } catch (e) {
-      showAlert('Gagal memuat', e.message);
+      notify('Gagal memuat', e.message);
     } finally {
       setLoading(false);
     }
@@ -40,13 +40,17 @@ export default function PoliListScreen({ navigation }) {
   };
 
   const handleDelete = (item) => {
-    confirmDialog('Hapus Poli', `Yakin menghapus "${item.nama_poli}"?`, async () => {
-      try {
-        await deletePoli(item.id);
-        loadData();
-      } catch (e) {
-        showAlert('Gagal menghapus', e.message);
-      }
+    confirmDestructive({
+      title: 'Hapus Poli',
+      message: `Yakin menghapus "${item.nama_poli}"?`,
+      onConfirm: async () => {
+        try {
+          await deletePoli(item.id);
+          loadData();
+        } catch (e) {
+          notify('Gagal menghapus', e.message);
+        }
+      },
     });
   };
 

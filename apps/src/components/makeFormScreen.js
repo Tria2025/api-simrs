@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator,
 } from 'react-native';
-import { showAlert } from '../utils/dialog';
+import { notify } from '../utils/dialog';
 import { required } from '../utils/validators';
 
 export default function makeFormScreen({ api, fields }) {
@@ -35,7 +35,7 @@ export default function makeFormScreen({ api, fields }) {
           const opts = await f.loadOptions();
           setOptions((o) => ({ ...o, [f.name]: opts }));
         } catch (e) {
-          showAlert('Gagal memuat pilihan', e.message);
+          notify('Gagal memuat pilihan', e.message);
         }
       });
     }, []);
@@ -65,9 +65,9 @@ export default function makeFormScreen({ api, fields }) {
         const body = {};
         fields.forEach((f) => { body[f.name] = values[f.name].trim(); });
         const res = isEdit ? await api.update(item.id, body) : await api.create(body);
-        showAlert('Berhasil', res.message, () => navigation.goBack());
+        notify('Berhasil', res.message, () => navigation.goBack());
       } catch (e) {
-        showAlert('Gagal menyimpan', e.message);
+        notify('Gagal menyimpan', e.message);
       } finally {
         setSaving(false);
       }
