@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator,
   Keyboard, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import DatePickerInput from './DatePickerInput';
 import { notify } from '../utils/dialog';
 import { required } from '../utils/validators';
@@ -25,6 +26,7 @@ export default function makeFormScreen({ api, fields }) {
     const [options, setOptions] = useState({});
     const [optionsLoading, setOptionsLoading] = useState({});
     const [optionsErrors, setOptionsErrors] = useState({});
+    const [visiblePasswords, setVisiblePasswords] = useState({});
     const [saving, setSaving] = useState(false);
     const [openDropdown, setOpenDropdown] = useState('');
     const scrollViewRef = useRef(null);
@@ -90,8 +92,10 @@ export default function makeFormScreen({ api, fields }) {
       fields.forEach((f) => {
         if (f.type === 'hidden') return;
         const val = values[f.name].trim();
-        if (val === '' && !f.required) return;
-        const rules = [...(f.required ? [required(f.label)] : []), ...(f.validate || [])];
+        const fieldRequired = f.required || (f.requiredOnCreate && !isEdit);
+        const fieldLabel = isEdit && f.editLabel ? f.editLabel : f.label;
+        if (val === '' && !fieldRequired) return;
+        const rules = [...(fieldRequired ? [required(fieldLabel)] : []), ...(f.validate || [])];
         for (const rule of rules) {
           const msg = rule(val);
           if (msg) { err[f.name] = msg; break; }
@@ -128,9 +132,33 @@ export default function makeFormScreen({ api, fields }) {
           : f.emptyOptionsMessage || 'Belum ada pilihan yang tersedia.';
       const maximumDate = f.maximumDate === 'today' ? new Date() : undefined;
       maximumDate?.setHours(23, 59, 59, 999);
+      const fieldRequired = f.required || (f.requiredOnCreate && !isEdit);
+      const fieldLabel = isEdit && f.editLabel ? f.editLabel : f.label;
+      const textInput = (
+        <TextInput
+          style={[
+            s.input,
+            f.type === 'multiline' && s.multiline,
+            f.type === 'password' && s.passwordInput,
+            errors[f.name] && s.inputError,
+          ]}
+          value={values[f.name]}
+          onChangeText={(t) => setField(f.name, t)}
+          onFocus={() => setMultilineFocused(f.type === 'multiline')}
+          onBlur={() => setMultilineFocused(false)}
+          placeholder={f.type === 'date' ? 'YYYY-MM-DD' : f.placeholder}
+          keyboardType={
+            f.type === 'number' ? 'numeric' : f.type === 'email' ? 'email-address' : 'default'
+          }
+          secureTextEntry={f.type === 'password' && !visiblePasswords[f.name]}
+          autoCapitalize={f.type === 'email' || f.type === 'password' ? 'none' : 'sentences'}
+          multiline={f.type === 'multiline'}
+          maxLength={f.maxLength}
+        />
+      );
       return (
         <View key={f.name}>
-          <Text style={s.label}>{f.label}{f.required ? ' *' : ''}</Text>
+          <Text style={s.label}>{fieldLabel}{fieldRequired ? ' *' : ''}</Text>
           {f.type === 'select' ? (
             f.dropdown ? (
               <View>
@@ -196,22 +224,26 @@ export default function makeFormScreen({ api, fields }) {
               error={!!errors[f.name]}
               maximumDate={maximumDate}
             />
+          ) : f.type === 'password' ? (
+            <View style={s.passwordWrapper}>
+              {textInput}
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={visiblePasswords[f.name] ? 'Sembunyikan password' : 'Lihat password'}
+                style={s.passwordToggle}
+                onPress={() => setVisiblePasswords((current) => ({
+                  ...current,
+                  [f.name]: !current[f.name],
+                }))}>
+                <Ionicons
+                  name={visiblePasswords[f.name] ? 'eye-off-outline' : 'eye-outline'}
+                  size={22}
+                  color="#2563eb"
+                />
+              </TouchableOpacity>
+            </View>
           ) : (
-            <TextInput
-             style={[s.input, f.type === 'multiline' && s.multiline, errors[f.name] && s.inputError]}
-              value={values[f.name]}
-              onChangeText={(t) => setField(f.name, t)}
-              onFocus={() => setMultilineFocused(f.type === 'multiline')}
-              onBlur={() => setMultilineFocused(false)}
-              placeholder={f.type === 'date' ? 'YYYY-MM-DD' : f.placeholder}
-              keyboardType={
-                f.type === 'number' ? 'numeric' : f.type === 'email' ? 'email-address' : 'default'
-              }
-              secureTextEntry={f.type === 'password'}
-              autoCapitalize={f.type === 'email' || f.type === 'password' ? 'none' : 'sentences'}
-              multiline={f.type === 'multiline'}
-              maxLength={f.maxLength}
-            />
+            textInput
           )}
           {!!errors[f.name] && <Text style={s.error}>{errors[f.name]}</Text>}
         </View>
@@ -250,6 +282,9 @@ const s = StyleSheet.create({
   keyboardContent: { paddingBottom: 260 },
   label: { fontWeight: '600', marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10 },
+  passwordWrapper: { justifyContent: 'center' },
+  passwordInput: { paddingRight: 48 },
+  passwordToggle: { position: 'absolute', right: 8, padding: 8 },
   dropdownTrigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dropdownOptions: {
     maxHeight: 240, borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, marginTop: 4,

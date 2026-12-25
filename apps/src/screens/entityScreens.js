@@ -3,7 +3,7 @@ import makeFormScreen from '../components/makeFormScreen';
 import {
   dokterApi, pasienApi, jadwalPraktikApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
-import { NO_SIP_RE, notFutureDate, pattern, validDate } from '../utils/validators';
+import { minLength, NO_SIP_RE, notFutureDate, pattern, validDate } from '../utils/validators';
 import { notify } from '../utils/dialog';
 
 // ---------- Helper validasi ----------
@@ -243,7 +243,14 @@ export const UsersForm = makeFormScreen({
   fields: [
     { name: 'nama', label: 'Nama Lengkap', required: true, maxLength: 100 },
     { name: 'email', label: 'E-mail', type: 'email', required: true },
-    { name: 'password', label: 'Password', type: 'password', required: true },
+    {
+      name: 'password',
+      label: 'Password',
+      editLabel: 'Password (kosongkan jika tidak diubah)',
+      type: 'password',
+      requiredOnCreate: true,
+      validate: [minLength(6, 'Password minimal 6 karakter')],
+    },
     {
       name: 'role', label: 'Role', type: 'select', default: 'pasien',
       options: [
