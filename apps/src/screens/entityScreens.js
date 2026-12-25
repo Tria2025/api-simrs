@@ -3,7 +3,7 @@ import makeFormScreen from '../components/makeFormScreen';
 import {
   dokterApi, pasienApi, jadwalPraktikApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
-import { pattern, validDate } from '../utils/validators';
+import { NO_SIP_RE, pattern, validDate } from '../utils/validators';
 import { notify } from '../utils/dialog';
 
 // ---------- Helper validasi ----------
@@ -57,8 +57,13 @@ export const DokterForm = makeFormScreen({
   api: dokterApi,
   fields: [
     { name: 'nama', label: 'Nama Dokter', required: true, maxLength: 100 },
-    { name: 'spesialisasi', label: 'Spesialisasi', maxLength: 100 },
-    { name: 'no_sip', label: 'No. SIP', maxLength: 50 },
+    { name: 'spesialisasi', label: 'Spesialisasi', required: true, maxLength: 100 },
+    {
+      name: 'no_sip', label: 'No. SIP', required: true, maxLength: 50,
+      validate: [
+        pattern(NO_SIP_RE, 'No. SIP hanya boleh berisi huruf, angka, titik, garis miring, atau tanda hubung'),
+      ],
+    },
   ],
 });
 

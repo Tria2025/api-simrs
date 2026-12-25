@@ -1,6 +1,6 @@
 import { 
   required, minLength, maxLength, pattern, oneOf, inRange, unique, 
-  validateField, validateAll, NAMA_POLI_RE, NIK_RE, normalizeName, validDate,
+  validateField, validateAll, NAMA_POLI_RE, NIK_RE, NO_SIP_RE, normalizeName, validDate,
 } from '../src/utils/validators'; 
  
 describe('aturan dasar', () => { 
@@ -31,6 +31,14 @@ describe('aturan dasar', () => {
     expect(NAMA_POLI_RE.test('Poli THT-KL')).toBe(true); 
     expect(NAMA_POLI_RE.test('Poli <script>')).toBe(false); 
   }); 
+
+  test('NO_SIP_RE accepts common SIP punctuation within 50 characters', () => {
+    expect(NO_SIP_RE.test('503/123/SIP.DINKES-2024')).toBe(true);
+    expect(NO_SIP_RE.test(`A${'1'.repeat(49)}`)).toBe(true);
+    expect(NO_SIP_RE.test('')).toBe(false);
+    expect(NO_SIP_RE.test('503 SIP 2024')).toBe(false);
+    expect(NO_SIP_RE.test(`A${'1'.repeat(50)}`)).toBe(false);
+  });
  
   test('oneOf', () => { 
     expect(oneOf(['A', 'B'])('C')).not.toBe(''); 
