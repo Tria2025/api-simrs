@@ -15,4 +15,4 @@ export const jadwalPraktikApi = createCrudService('jadwal_praktik');
 export const pendaftaranApi = createCrudService('pendaftaran', { updateVia: 'json' });
 export const rekamMedisApi = createCrudService('rekam_medis');
 export const resepApi = createCrudService('resep_obat');
-export const usersApi = createCrudService('users');
+export const usersApi = createCrudService('users', { updateVia: 'json' });

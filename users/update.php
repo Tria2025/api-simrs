@@ -21,6 +21,7 @@ $data = json_decode($inputJSON, true);
 $id    = $data['id'] ?? $_POST['id'] ?? null;
 $nama  = $data['nama'] ?? $_POST['nama'] ?? null;
 $email = $data['email'] ?? $_POST['email'] ?? null;
+$password = trim($data['password'] ?? $_POST['password'] ?? '');
 $role  = $data['role'] ?? $_POST['role'] ?? null;
 
 // Validasi kelengkapan data
@@ -32,6 +33,10 @@ if (empty($id) || empty($nama) || empty($email) || empty($role)) {
 $allowed_roles = ['admin', 'dokter', 'pasien'];
 if (!in_array($role, $allowed_roles)) {
     sendResponse('error', 'Role tidak valid. Gunakan: admin, dokter, atau pasien', null, 400);
+}
+
+if ($password !== '' && strlen($password) < 6) {
+    sendResponse('error', 'Password minimal 6 karakter', null, 400);
 }
 
 $pdo = getConnection();
@@ -51,9 +56,16 @@ try {
         sendResponse('error', 'Email sudah terdaftar pada pengguna lain', null, 409);
     }
 
-    // Eksekusi pembaruan data
-    $stmt = $pdo->prepare("UPDATE users SET nama = ?, email = ?, role = ? WHERE id = ?");
-    $stmt->execute([$nama, $email, $role, $id]);
+    if ($password === '') {
+        $stmt = $pdo->prepare("UPDATE users SET nama = ?, email = ?, role = ? WHERE id = ?");
+        $stmt->execute([$nama, $email, $role, $id]);
+    } else {
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $pdo->prepare(
+            "UPDATE users SET nama = ?, email = ?, role = ?, password_hash = ? WHERE id = ?"
+        );
+        $stmt->execute([$nama, $email, $role, $passwordHash, $id]);
+    }
 
     sendResponse('success', 'Data User berhasil diperbarui', [
         'id'    => $id,
