@@ -3,7 +3,7 @@ import makeFormScreen from '../components/makeFormScreen';
 import {
   dokterApi, pasienApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
-import { pattern } from '../utils/validators';
+import { pattern, validDate } from '../utils/validators';
 import { notify } from '../utils/dialog';
 
 // ---------- Helper validasi ----------
@@ -13,21 +13,6 @@ const positiveInteger = (label) =>
 const exactDigits = (label, n) =>
   pattern(new RegExp(`^\\d{${n}}$`), `${label} harus ${n} digit angka`);
 
-const validDate = (label) => (value) => {
-  const v = String(value ?? '').trim();
-  if (v === '') return '';
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-    return `${label} berformat YYYY-MM-DD`;
-  }
-
-  const date = new Date(`${v}T00:00:00`);
-  return Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== v
-    ? `${label} bukan tanggal yang valid`
-    : '';
-};
-
 // ---------- Pemuat pilihan untuk field select ----------
 const pasienOptions = async () =>
   (await pasienApi.list()).map((p) => ({ value: p.id, label: `${p.no_rm} - ${p.nama}` }));
@@ -35,10 +20,24 @@ const pasienOptions = async () =>
 const dokterOptions = async () =>
   (await dokterApi.list()).map((d) => ({ value: d.id, label: `${d.nama} (${d.spesialisasi || '-'})` }));
 
-const pendaftaranOptions = async () =>
-  (await pendaftaranApi.list()).map((p) => ({
-    value: p.id, label: `#${p.id} antrian ${p.no_antrian} (${p.tanggal_kunjungan})`,
-  }));
+const pendaftaranOptions = async (currentPendaftaranId) => {
+  const [pendaftaran, rekamMedis] = await Promise.all([
+    pendaftaranApi.list(),
+    rekamMedisApi.list(),
+  ]);
+  const usedPendaftaranIds = new Set(
+    rekamMedis
+      .filter((record) => String(record.pendaftaran_id) !== String(currentPendaftaranId))
+      .map((record) => String(record.pendaftaran_id))
+  );
+
+  return pendaftaran
+    .filter((item) => !usedPendaftaranIds.has(String(item.id)))
+    .map((item) => ({
+      value: item.id,
+      label: `#${item.id} antrian ${item.no_antrian} (${item.tanggal_kunjungan})`,
+    }));
+};
 
 // ---------- DOKTER ----------
 export const DokterList = makeListScreen({

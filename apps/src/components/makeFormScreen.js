@@ -32,7 +32,7 @@ export default function makeFormScreen({ api, fields }) {
     useEffect(() => {
       fields.filter((f) => f.loadOptions).forEach(async (f) => {
         try {
-          const opts = await f.loadOptions();
+          const opts = await f.loadOptions(values[f.name]);
           setOptions((o) => ({ ...o, [f.name]: opts }));
         } catch (e) {
           notify('Gagal memuat pilihan', e.message);

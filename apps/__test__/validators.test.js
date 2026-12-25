@@ -1,6 +1,6 @@
 import { 
   required, minLength, maxLength, pattern, oneOf, inRange, unique, 
-  validateField, validateAll, NAMA_POLI_RE, NIK_RE, normalizeName, 
+  validateField, validateAll, NAMA_POLI_RE, NIK_RE, normalizeName, validDate,
 } from '../src/utils/validators'; 
  
 describe('aturan dasar', () => { 
@@ -49,6 +49,15 @@ describe('aturan dasar', () => {
     expect(r('abc')).not.toBe(''); 
     expect(r('')).toBe(''); 
   }); 
+
+  test('validDate memvalidasi tanggal kalender tanpa bergantung zona waktu', () => {
+    const validate = validDate('Tanggal lahir');
+    expect(validate('2001-11-14')).toBe('');
+    expect(validate('2024-02-29')).toBe('');
+    expect(validate('2023-02-29')).toBe('Tanggal lahir bukan tanggal yang valid');
+    expect(validate('2024-04-31')).toBe('Tanggal lahir bukan tanggal yang valid');
+    expect(validate('2024-2-01')).toBe('Tanggal lahir berformat YYYY-MM-DD');
+  });
  
   test('unique tidak membedakan huruf besar, spasi ganda, dan spasi tepi', () => { 
     const u = unique(() => ['Poli Umum', 'Poli Gigi'], 'ada'); 
