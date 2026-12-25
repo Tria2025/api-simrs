@@ -3,7 +3,7 @@ import makeFormScreen from '../components/makeFormScreen';
 import {
   dokterApi, pasienApi, jadwalPraktikApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
-import { NO_SIP_RE, pattern, validDate } from '../utils/validators';
+import { NO_SIP_RE, notFutureDate, pattern, validDate } from '../utils/validators';
 import { notify } from '../utils/dialog';
 
 // ---------- Helper validasi ----------
@@ -16,6 +16,12 @@ const exactDigits = (label, n) =>
 // ---------- Pemuat pilihan untuk field select ----------
 const pasienOptions = async () =>
   (await pasienApi.list()).map((p) => ({ value: p.id, label: `${p.no_rm} - ${p.nama}` }));
+
+const pasienUserOptions = async (_currentUserId, { item } = {}) =>
+  (await pasienApi.availableUsers(item?.id)).map((user) => ({
+    value: user.id,
+    label: `ID ${user.id} - ${user.nama} - ${user.email}`,
+  }));
 
 const dokterOptions = async () =>
   (await dokterApi.list()).map((d) => ({ value: d.id, label: `${d.nama} (${d.spesialisasi || '-'})` }));
@@ -78,8 +84,10 @@ export const PasienForm = makeFormScreen({
   api: pasienApi,
   fields: [
     {
-      name: 'user_id', label: 'ID User (akun login)', type: 'number',
+      name: 'user_id', label: 'Akun User Pasien', type: 'select',
       required: true, validate: [positiveInteger('ID User')],
+      emptyOptionsMessage: 'Belum ada akun ber-role pasien yang belum terhubung ke data pasien.',
+      loadOptions: pasienUserOptions,
     },
     {
       name: 'nik', label: 'NIK', type: 'number',
@@ -89,7 +97,8 @@ export const PasienForm = makeFormScreen({
     { name: 'nama', label: 'Nama Lengkap', required: true, maxLength: 100 },
     {
       name: 'tgl_lahir', label: 'Tanggal Lahir', type: 'date',
-      required: true, validate: [validDate('Tanggal lahir')],
+      required: true, datePicker: true, maximumDate: 'today',
+      validate: [validDate('Tanggal lahir'), notFutureDate('Tanggal lahir')],
     },
     {
       name: 'jenis_kelamin', label: 'Jenis Kelamin', type: 'select', required: true,

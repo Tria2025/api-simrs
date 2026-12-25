@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator,
+  Keyboard, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import DatePickerInput from './DatePickerInput';
 import { notify } from '../utils/dialog';
@@ -22,8 +23,36 @@ export default function makeFormScreen({ api, fields }) {
     const [errors, setErrors] = useState({});
 
     const [options, setOptions] = useState({});
+    const [optionsLoading, setOptionsLoading] = useState({});
+    const [optionsErrors, setOptionsErrors] = useState({});
     const [saving, setSaving] = useState(false);
     const [openDropdown, setOpenDropdown] = useState('');
+    const scrollViewRef = useRef(null);
+    const [multilineFocused, setMultilineFocused] = useState(false);
+    const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+    useEffect(() => {
+      const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
+        setKeyboardVisible(true);
+      });
+      const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+        setKeyboardVisible(false);
+      });
+
+      return () => {
+        showSubscription.remove();
+        hideSubscription.remove();
+      };
+    }, []);
+
+    useEffect(() => {
+      if (!keyboardVisible || !multilineFocused) return undefined;
+
+      const frame = requestAnimationFrame(() =>
+        scrollViewRef.current?.scrollToEnd({ animated: true })
+      );
+      return () => cancelAnimationFrame(frame);
+    }, [keyboardVisible, multilineFocused]);
 
     const normalizeOption = (o) =>
   o !== null && typeof o === 'object'
@@ -37,11 +66,19 @@ export default function makeFormScreen({ api, fields }) {
     // Muat pilihan untuk field select yang datanya berasal dari API
     useEffect(() => {
       fields.filter((f) => f.loadOptions).forEach(async (f) => {
+        setOptionsLoading((current) => ({ ...current, [f.name]: true }));
+        setOptionsErrors((current) => ({ ...current, [f.name]: '' }));
         try {
-          const opts = await f.loadOptions(values[f.name]);
-          setOptions((o) => ({ ...o, [f.name]: opts }));
+          const opts = await f.loadOptions(values[f.name], { item, defaults, values });
+          setOptions((current) => ({
+            ...current,
+            [f.name]: Array.isArray(opts) ? opts : [],
+          }));
         } catch (e) {
+          setOptionsErrors((current) => ({ ...current, [f.name]: e.message }));
           notify('Gagal memuat pilihan', e.message);
+        } finally {
+          setOptionsLoading((current) => ({ ...current, [f.name]: false }));
         }
       });
     }, []);
@@ -84,6 +121,13 @@ export default function makeFormScreen({ api, fields }) {
       const rawOpts = options[f.name] || f.options || [];
       const opts = (Array.isArray(rawOpts) ? rawOpts : []).map(normalizeOption);
       const selectedOption = opts.find((o) => values[f.name] === o.value);
+      const optionsMessage = optionsLoading[f.name]
+        ? 'Sedang memuat pilihan...'
+        : optionsErrors[f.name]
+          ? 'Pilihan gagal dimuat. Periksa koneksi API lalu buka ulang form.'
+          : f.emptyOptionsMessage || 'Belum ada pilihan yang tersedia.';
+      const maximumDate = f.maximumDate === 'today' ? new Date() : undefined;
+      maximumDate?.setHours(23, 59, 59, 999);
       return (
         <View key={f.name}>
           <Text style={s.label}>{f.label}{f.required ? ' *' : ''}</Text>
@@ -91,7 +135,7 @@ export default function makeFormScreen({ api, fields }) {
             f.dropdown ? (
               <View>
                 {opts.length === 0 && (
-                  <Text style={s.hint}>Pilihan kosong / sedang dimuat...</Text>
+                  <Text style={s.hint}>{optionsMessage}</Text>
                 )}
                 <TouchableOpacity
                   style={[s.input, s.dropdownTrigger, errors[f.name] && s.inputError]}
@@ -130,7 +174,7 @@ export default function makeFormScreen({ api, fields }) {
               </View>
             ) : (
               <View style={s.chipRow}>
-                {opts.length === 0 && <Text style={s.hint}>Pilihan kosong / sedang dimuat...</Text>}
+                {opts.length === 0 && <Text style={s.hint}>{optionsMessage}</Text>}
                 {opts.map((o) => {
                   const active = values[f.name] === o.value;
                   return (
@@ -150,12 +194,15 @@ export default function makeFormScreen({ api, fields }) {
               value={values[f.name]}
               onChangeText={(value) => setField(f.name, value)}
               error={!!errors[f.name]}
+              maximumDate={maximumDate}
             />
           ) : (
             <TextInput
              style={[s.input, f.type === 'multiline' && s.multiline, errors[f.name] && s.inputError]}
               value={values[f.name]}
               onChangeText={(t) => setField(f.name, t)}
+              onFocus={() => setMultilineFocused(f.type === 'multiline')}
+              onBlur={() => setMultilineFocused(false)}
               placeholder={f.type === 'date' ? 'YYYY-MM-DD' : f.placeholder}
               keyboardType={
                 f.type === 'number' ? 'numeric' : f.type === 'email' ? 'email-address' : 'default'
@@ -172,20 +219,35 @@ export default function makeFormScreen({ api, fields }) {
     };
 
     return (
-      <ScrollView style={s.container} keyboardShouldPersistTaps="handled">
-        {fields.map(renderField)}
-        <TouchableOpacity style={s.btn} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color="#fff" />
-                  : <Text style={s.btnText}>{isEdit ? 'Perbarui' : 'Simpan'}</Text>}
-        </TouchableOpacity>
-        <View style={{ height: 40 }} />
-      </ScrollView>
+      <KeyboardAvoidingView
+        style={s.keyboardAvoiding}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          ref={scrollViewRef}
+          style={s.container}
+          contentContainerStyle={[
+            s.content,
+            keyboardVisible && multilineFocused && s.keyboardContent,
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+          {fields.map(renderField)}
+          <TouchableOpacity style={s.btn} onPress={handleSave} disabled={saving}>
+            {saving ? <ActivityIndicator color="#fff" />
+                    : <Text style={s.btnText}>{isEdit ? 'Perbarui' : 'Simpan'}</Text>}
+          </TouchableOpacity>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     );
   };
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: '#fff' },
+  keyboardAvoiding: { flex: 1 },
+  container: { flex: 1, backgroundColor: '#fff' },
+  content: { padding: 16, paddingBottom: 40 },
+  keyboardContent: { paddingBottom: 260 },
   label: { fontWeight: '600', marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10 },
   dropdownTrigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
