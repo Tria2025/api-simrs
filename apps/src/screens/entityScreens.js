@@ -145,7 +145,7 @@ export const PendaftaranForm = makeFormScreen({
     },
     {
       name: 'tanggal_kunjungan', label: 'Tanggal Kunjungan', type: 'date',
-      required: true, validate: [validDate('Tanggal kunjungan')],
+      required: true, datePicker: true, validate: [validDate('Tanggal kunjungan')],
     },
     {
       name: 'no_antrian', label: 'No. Antrian', type: 'number',

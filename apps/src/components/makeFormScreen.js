@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator,
 } from 'react-native';
+import DatePickerInput from './DatePickerInput';
 import { notify } from '../utils/dialog';
 import { required } from '../utils/validators';
 
@@ -143,6 +144,13 @@ export default function makeFormScreen({ api, fields }) {
                 })}
               </View>
             )
+          ) : f.datePicker ? (
+            <DatePickerInput
+              label={f.label}
+              value={values[f.name]}
+              onChangeText={(value) => setField(f.name, value)}
+              error={!!errors[f.name]}
+            />
           ) : (
             <TextInput
              style={[s.input, f.type === 'multiline' && s.multiline, errors[f.name] && s.inputError]}
