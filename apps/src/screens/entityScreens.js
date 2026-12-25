@@ -222,10 +222,20 @@ export const ResepForm = makeFormScreen({
 });
 
 // ---------- Users ----------
+const USER_ROLE_BADGES = {
+  pasien: { label: 'Pasien', color: '#1d4ed8', backgroundColor: '#dbeafe' },
+  dokter: { label: 'Dokter', color: '#15803d', backgroundColor: '#dcfce7' },
+  admin: { label: 'Admin', color: '#7e22ce', backgroundColor: '#f3e8ff' },
+};
+
 export const UsersList = makeListScreen({
   api: usersApi, formRoute: 'UsersForm',
   titleOf: (p) => p.nama,
   subOf: (p) => `${p.email}`,
+  badgeOf: (user) =>
+    USER_ROLE_BADGES[String(user.role || '').trim().toLowerCase()] || {
+      label: '-', color: '#4b5563', backgroundColor: '#e5e7eb',
+    },
 });
 
 export const UsersForm = makeFormScreen({

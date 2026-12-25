@@ -5,7 +5,9 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { notify, confirmDestructive } from '../utils/dialog';
 
-export default function makeListScreen({ api, formRoute, titleOf, subOf, filterBy, actions }) {
+export default function makeListScreen({
+  api, formRoute, titleOf, subOf, filterBy, actions, badgeOf,
+}) {
   return function ListScreen({ navigation, route }) {
     const filterValue = filterBy ? route.params?.[filterBy] : undefined;
     const defaults = filterBy ? { [filterBy]: String(filterValue) } : undefined;
@@ -43,6 +45,7 @@ export default function makeListScreen({ api, formRoute, titleOf, subOf, filterB
 
     const renderItem = ({ item }) => {
       const extra = actions ? actions(item, { reload: loadData, navigation }) : [];
+      const badge = badgeOf ? badgeOf(item) : null;
       const buttons = [
         { label: 'Edit', color: '#f59e0b', onPress: () => navigation.navigate(formRoute, { item, defaults }) },
         ...extra,
@@ -50,7 +53,14 @@ export default function makeListScreen({ api, formRoute, titleOf, subOf, filterB
       ];
       return (
         <View style={s.card}>
-          <Text style={s.title}>{titleOf(item)}</Text>
+          <View style={s.cardHeader}>
+            <Text style={s.title}>{titleOf(item)}</Text>
+            {!!badge && (
+              <View style={[s.badge, { backgroundColor: badge.backgroundColor }]}>
+                <Text style={[s.badgeText, { color: badge.color }]}>{badge.label}</Text>
+              </View>
+            )}
+          </View>
           <Text style={s.sub}>{subOf(item)}</Text>
           <View style={s.btnRow}>
             {buttons.map((b) => (
@@ -85,8 +95,11 @@ export default function makeListScreen({ api, formRoute, titleOf, subOf, filterB
 const s = StyleSheet.create({
   container: { flex: 1, padding: 12, backgroundColor: '#f3f4f6' },
   card: { backgroundColor: '#fff', padding: 14, borderRadius: 10, marginBottom: 10, elevation: 2 },
-  title: { fontSize: 16, fontWeight: 'bold' },
+  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  title: { flex: 1, fontSize: 16, fontWeight: 'bold', marginRight: 8 },
   sub: { color: '#6b7280', marginTop: 2 },
+  badge: { alignSelf: 'flex-start', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 9 },
+  badgeText: { fontSize: 12, fontWeight: '600' },
   btnRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
   btn: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 6, marginRight: 6, marginBottom: 4 },
   btnText: { color: '#fff', fontWeight: '600' },
