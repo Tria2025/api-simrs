@@ -15,9 +15,9 @@ const q = encodeURIComponent;
 export const getPoli = async () =>
   (await request(`${BASE_URL}/poli/index.php`)).data;
 
-// READ - cari berdasarkan nama (API mengembalikan 1 objek)
+// READ - cari semua poli yang nama-nya memuat kata kunci
 export const searchPoli = async (kata) =>
-  (await request(`${BASE_URL}/poli/index.php?id=${q('%' + kata + '%')}`)).data;
+  (await request(`${BASE_URL}/poli/index.php?q=${q(kata)}`)).data;
 
 // CREATE - body JSON
 export const createPoli = (nama_poli, lokasi) =>
