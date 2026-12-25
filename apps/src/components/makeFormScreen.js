@@ -85,7 +85,15 @@ export default function makeFormScreen({ api, fields }) {
       });
     }, []);
 
-    const setField = (name, val) => setValues((v) => ({ ...v, [name]: val }));
+    const setField = (name, val) => {
+      setValues((current) => ({ ...current, [name]: val }));
+      setErrors((current) => {
+        if (!current[name]) return current;
+        const next = { ...current };
+        delete next[name];
+        return next;
+      });
+    };
 
     const validate = () => {
       const err = {};
@@ -169,7 +177,7 @@ export default function makeFormScreen({ api, fields }) {
                   style={[s.input, s.dropdownTrigger, errors[f.name] && s.inputError]}
                   onPress={() => setOpenDropdown(openDropdown === f.name ? '' : f.name)}>
                   <Text style={selectedOption ? s.chipText : s.hint}>
-                    {selectedOption?.label || 'Pilih jadwal praktik'}
+                    {selectedOption?.label || f.placeholder || `Pilih ${f.label.toLowerCase()}`}
                   </Text>
                   <Text style={s.chipText}>{openDropdown === f.name ? '▲' : '▼'}</Text>
                 </TouchableOpacity>
