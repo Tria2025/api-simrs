@@ -3,7 +3,9 @@ import makeFormScreen from '../components/makeFormScreen';
 import {
   dokterApi, pasienApi, jadwalPraktikApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
-import { minLength, NO_SIP_RE, notFutureDate, pattern, validDate } from '../utils/validators';
+import {
+  maxLength, minLength, NO_SIP_RE, notFutureDate, pattern, validDate,
+} from '../utils/validators';
 import { notify } from '../utils/dialog';
 
 // ---------- Helper validasi ----------
@@ -50,6 +52,31 @@ const pendaftaranOptions = async (currentPendaftaranId) => {
       value: item.id,
       label: `#${item.id} antrian ${item.no_antrian} (${item.tanggal_kunjungan})`,
     }));
+};
+
+const rekamMedisOptions = async () => {
+  const [records, registrations, patients] = await Promise.all([
+    rekamMedisApi.list(),
+    pendaftaranApi.list(),
+    pasienApi.list(),
+  ]);
+  const registrationById = new Map(registrations.map((record) => [String(record.id), record]));
+  const patientById = new Map(patients.map((patient) => [String(patient.id), patient]));
+
+  return records.map((record) => {
+    const registration = registrationById.get(String(record.pendaftaran_id));
+    const patient = registration && patientById.get(String(registration.pasien_id));
+    const patientLabel = patient
+      ? `${patient.nama} (RM ${patient.no_rm})`
+      : `Kunjungan #${record.pendaftaran_id}`;
+
+    return {
+      value: record.id,
+      label: `Rekam Medis #${record.id} - ${patientLabel}${
+        registration?.tanggal_kunjungan ? ` - ${registration.tanggal_kunjungan}` : ''
+      }`,
+    };
+  });
 };
 
 // ---------- DOKTER ----------
@@ -211,12 +238,29 @@ export const ResepList = makeListScreen({
 export const ResepForm = makeFormScreen({
   api: resepApi,
   fields: [
-    { name: 'rekam_medis_id', type: 'hidden' },
-    { name: 'nama_obat', label: 'Nama Obat', required: true, maxLength: 150 },
-    { name: 'dosis', label: 'Dosis (mis. 3 x 1 sehari)', maxLength: 100 },
+    {
+      name: 'rekam_medis_id', label: 'Rekam Medis / Kunjungan',
+      type: 'select', dropdown: true, required: true,
+      validate: [positiveInteger('Rekam medis')],
+      placeholder: 'Pilih rekam medis / kunjungan',
+      emptyOptionsMessage: 'Belum ada rekam medis untuk dikaitkan.',
+      loadOptions: rekamMedisOptions,
+    },
+    {
+      name: 'nama_obat', label: 'Nama Obat', required: true, maxLength: 150,
+      validate: [minLength(2, 'Nama obat minimal 2 karakter')],
+    },
+    {
+      name: 'dosis', label: 'Dosis (mis. 3 x 1 sehari)', required: true, maxLength: 100,
+      validate: [
+        minLength(3, 'Dosis minimal 3 karakter'),
+        maxLength(100, 'Dosis maksimal 100 karakter'),
+      ],
+    },
     {
       name: 'jumlah', label: 'Jumlah', type: 'number',
-      required: true, default: '1', validate: [positiveInteger('Jumlah')],
+      required: true, default: '1',
+      validate: [pattern(/^[1-9]\d{0,2}$/, 'Jumlah harus bilangan bulat antara 1 dan 999')],
     },
   ],
 });
