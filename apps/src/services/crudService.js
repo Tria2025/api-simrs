@@ -2,7 +2,7 @@ import { BASE_URL } from '../config/api';
 
 const q = encodeURIComponent;
 
-async function request(url, options) {
+export async function request(url, options) {
   const res = await fetch(url, options);
   let json;
   try {

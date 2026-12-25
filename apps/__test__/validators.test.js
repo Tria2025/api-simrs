@@ -1,6 +1,7 @@
 import { 
   required, minLength, maxLength, pattern, oneOf, inRange, unique, 
-  validateField, validateAll, NAMA_POLI_RE, NIK_RE, NO_SIP_RE, normalizeName, validDate,
+  validateField, validateAll, NAMA_POLI_RE, NIK_RE, NO_SIP_RE, normalizeName,
+  notFutureDate, validDate,
 } from '../src/utils/validators'; 
  
 describe('aturan dasar', () => { 
@@ -65,6 +66,17 @@ describe('aturan dasar', () => {
     expect(validate('2023-02-29')).toBe('Tanggal lahir bukan tanggal yang valid');
     expect(validate('2024-04-31')).toBe('Tanggal lahir bukan tanggal yang valid');
     expect(validate('2024-2-01')).toBe('Tanggal lahir berformat YYYY-MM-DD');
+  });
+
+  test('notFutureDate membandingkan tanggal kalender lokal', () => {
+    const validate = notFutureDate('Tanggal lahir');
+    const today = new Date();
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    const toDateValue = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    expect(validate(toDateValue(today))).toBe('');
+    expect(validate(toDateValue(tomorrow))).toBe('Tanggal lahir tidak boleh di masa depan');
   });
  
   test('unique tidak membedakan huruf besar, spasi ganda, dan spasi tepi', () => { 

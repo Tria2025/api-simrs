@@ -17,7 +17,7 @@ const fromDateValue = (value) => {
   return new Date(year, month - 1, day, 12);
 };
 
-export default function DatePickerInput({ label, value, onChangeText, error }) {
+export default function DatePickerInput({ label, value, onChangeText, error, maximumDate }) {
   const [showIOSPicker, setShowIOSPicker] = useState(false);
 
   const openPicker = () => {
@@ -26,6 +26,7 @@ export default function DatePickerInput({ label, value, onChangeText, error }) {
         value: fromDateValue(value),
         mode: 'date',
         display: 'default',
+        maximumDate,
         onValueChange: (_event, date) => onChangeText(toDateValue(date)),
       });
       return;
@@ -50,6 +51,7 @@ export default function DatePickerInput({ label, value, onChangeText, error }) {
             mode="date"
             display="spinner"
             locale="id-ID"
+            maximumDate={maximumDate}
             onValueChange={(_event, date) => onChangeText(toDateValue(date))}
             onDismiss={() => setShowIOSPicker(false)}
           />

@@ -1,11 +1,16 @@
 import React from 'react';
 
-export default function DatePickerInput({ label, value, onChangeText, error }) {
+export default function DatePickerInput({ label, value, onChangeText, error, maximumDate }) {
+  const max = maximumDate
+    ? `${maximumDate.getFullYear()}-${String(maximumDate.getMonth() + 1).padStart(2, '0')}-${String(maximumDate.getDate()).padStart(2, '0')}`
+    : undefined;
+
   return React.createElement('input', {
     type: 'date',
     'aria-label': label,
     'aria-invalid': error,
     value: value || '',
+    max,
     onChange: (event) => onChangeText(event.target.value),
     style: {
       boxSizing: 'border-box',
