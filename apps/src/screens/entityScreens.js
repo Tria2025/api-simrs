@@ -1,7 +1,7 @@
 import makeListScreen from '../components/makeListScreen';
 import makeFormScreen from '../components/makeFormScreen';
 import {
-  dokterApi, pasienApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
+  dokterApi, pasienApi, jadwalPraktikApi, pendaftaranApi, rekamMedisApi, resepApi, usersApi,
 } from '../services/apis';
 import { pattern, validDate } from '../utils/validators';
 import { notify } from '../utils/dialog';
@@ -19,6 +19,13 @@ const pasienOptions = async () =>
 
 const dokterOptions = async () =>
   (await dokterApi.list()).map((d) => ({ value: d.id, label: `${d.nama} (${d.spesialisasi || '-'})` }));
+
+const jadwalPraktikOptions = async () =>
+  (await jadwalPraktikApi.list()).map((jadwal) => ({
+    value: jadwal.id,
+    label: `${jadwal.nama_dokter || `Dokter #${jadwal.dokter_id}`} - ${jadwal.nama_poli || `Poli #${jadwal.poli_id}`}`,
+    description: `${jadwal.hari} ${String(jadwal.jam_mulai || '').slice(0, 5)}-${String(jadwal.jam_selesai || '').slice(0, 5)}${jadwal.kuota != null ? ` | Kuota: ${jadwal.kuota}` : ''}`,
+  }));
 
 const pendaftaranOptions = async (currentPendaftaranId) => {
   const [pendaftaran, rekamMedis] = await Promise.all([
@@ -100,7 +107,7 @@ const STATUS_COLOR = {
 export const PendaftaranList = makeListScreen({
   api: pendaftaranApi, formRoute: 'PendaftaranForm',
   titleOf: (p) => `Antrian ${p.no_antrian} - ${p.tanggal_kunjungan}`,
-  subOf: (p) => `Pasien #${p.pasien_id} | Jadwal #${p.jadwal_id} | Status: ${p.status}`,
+  subOf: (p) => `Pasien #${p.pasien_id} | Jadwal #${p.jadwal_praktik_id ?? p.jadwal_id} | Status: ${p.status}`,
   // Tombol ubah status (alur: menunggu -> dipanggil -> selesai / batal)
   actions: (item, { reload }) =>
     ['dipanggil', 'selesai', 'batal']
@@ -111,7 +118,7 @@ export const PendaftaranList = makeListScreen({
           try {
             await pendaftaranApi.update(item.id, {
               pasien_id: item.pasien_id,
-              jadwal_id: item.jadwal_id,
+              jadwal_praktik_id: item.jadwal_praktik_id ?? item.jadwal_id,
               tanggal_kunjungan: item.tanggal_kunjungan,
               no_antrian: item.no_antrian,
               status: st,
@@ -132,8 +139,9 @@ export const PendaftaranForm = makeFormScreen({
       required: true, loadOptions: pasienOptions,
     },
     {
-      name: 'jadwal_id', label: 'ID Jadwal Praktik', type: 'number',
-      required: true, validate: [positiveInteger('ID Jadwal')],
+      name: 'jadwal_praktik_id', label: 'Jadwal Praktik', type: 'select', dropdown: true,
+      required: true, validate: [positiveInteger('Jadwal Praktik')],
+      loadOptions: jadwalPraktikOptions,
     },
     {
       name: 'tanggal_kunjungan', label: 'Tanggal Kunjungan', type: 'date',
