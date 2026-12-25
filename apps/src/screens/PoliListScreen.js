@@ -31,9 +31,9 @@ export default function PoliListScreen({ navigation }) {
     setLoading(true);
     try {
       const hasil = await searchPoli(keyword.trim());
-      setData([hasil]); // API mengembalikan satu objek
+      setData(Array.isArray(hasil) ? hasil : []);
     } catch (e) {
-      setData([]); // 404 = tidak ditemukan
+      notify('Gagal mencari poli', e.message);
     } finally {
       setLoading(false);
     }
