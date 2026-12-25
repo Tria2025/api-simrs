@@ -26,6 +26,22 @@ export const inRange = (min, max, msg) => (v) => {
   return ok ? '' : msg || `Isi bilangan bulat ${min} sampai ${max}`;
 };
 
+export const validDate = (label) => (value) => {
+  const v = str(value);
+  if (v === '') return '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    return `${label} berformat YYYY-MM-DD`;
+  }
+
+  const [year, month, day] = v.split('-').map(Number);
+  const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, isLeapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const isValid = year > 0 && month >= 1 && month <= 12 &&
+    day >= 1 && day <= daysInMonth[month - 1];
+
+  return isValid ? '' : `${label} bukan tanggal yang valid`;
+};
+
 export const unique = (getList, msg = 'Nilai sudah ada') => (v) => {
   const key = normalizeName(v);
   return key !== '' && getList().some((x) => normalizeName(x) === key) ? msg : '';

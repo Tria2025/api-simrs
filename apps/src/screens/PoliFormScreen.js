@@ -6,7 +6,7 @@ import {
   required, minLength, maxLength, pattern, oneOf, unique, NAMA_POLI_RE, 
 } from '../utils/validators'; 
 import { notify } from '../utils/dialog'; 
-import { listPoli, createPoli, updatePoli } from '../services/poliServiceMock'; 
+import { getPoli, createPoli, updatePoli } from '../services/poliService';
  
 const LOKASI_POLI = ['Gedung A Lt 1', 'Gedung A Lt 2', 'Gedung B Lt 1', 'Gedung B Lt 2']; 
  
@@ -16,7 +16,7 @@ export default function PoliFormScreen({ navigation, route }) {
  
   useEffect(() => { 
     navigation.setOptions({ title: editing ? 'Ubah Poli' : 'Tambah Poli' }); 
-    listPoli().then(setExisting).catch(() => {}); 
+    getPoli().then(setExisting).catch((e) => notify('Gagal memuat', e.message));
   }, [navigation, editing]); 
  
   const schema = useMemo( 
@@ -41,8 +41,8 @@ p.nama_poli),
     const payload = { nama_poli: v.nama_poli.trim().replace(/\s+/g, ' '), lokasi: 
 v.lokasi }; 
     try { 
-      if (editing) await updatePoli(editing.id, payload); 
-      else await createPoli(payload); 
+      if (editing) await updatePoli(editing.id, payload.nama_poli, payload.lokasi);
+      else await createPoli(payload.nama_poli, payload.lokasi);
       notify('Berhasil', 'Data poli tersimpan.', () => navigation.goBack()); 
     } catch (e) { 
       if (e.status === 409 && e.field) {
