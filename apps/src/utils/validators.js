@@ -67,3 +67,4 @@ export const validateAll = (schema, values) => {
 
 export const NAMA_POLI_RE = /^[A-Za-z0-9 .&-]+$/;
 export const NIK_RE = /^\d{16}$/;
+export const NO_SIP_RE = /^[A-Za-z0-9][A-Za-z0-9./-]{0,49}$/;
